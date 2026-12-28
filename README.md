@@ -101,6 +101,24 @@ Some rules worth knowing:
 - An app with an official name, such as Sana or a mobile bank, gets a note if it didn't come from a store.
 - Gemini can move the score by 12 points at most.
 
+### How the VirusTotal check works
+
+[VirusTotal](https://www.virustotal.com) runs a file past about 70 antivirus engines. Eagles AV asks it when you check a single app or an APK file, and only after you add a key. A scan of the whole phone stays offline.
+
+1. **Fingerprint.** The phone computes the SHA-256 of the file. The same file always gives the same fingerprint, and nobody can rebuild the app from it.
+2. **Lookup.** Only the fingerprint is sent. If anyone submitted this exact file before, the answer is already there.
+3. **Unknown file.** If VirusTotal has never seen the file, the check stops here. With **Upload unknown apps** turned on, the file is uploaded instead, and the app waits up to 6 minutes for the engines. VirusTotal shares uploads with security companies, so leave this off for private or work apps.
+4. **Behavior.** If VirusTotal has run the file in a sandbox, the report also shows what the app did there and which servers it contacted.
+5. **Score.** The answer changes the safety score:
+
+| Engines that flag the file | Effect |
+|---|---|
+| None, out of 30 or more | Suspicion found on the phone counts less than half. A fake payment page stays risky |
+| 1 or 2 | At least **To review**, because so few can be a false alarm |
+| 3 or more | Always **Risky** |
+
+If there is no key or no internet, the checks on the phone still give you a full report.
+
 ### How well it works
 
 | Checked | Looks OK | To review | Risky |
