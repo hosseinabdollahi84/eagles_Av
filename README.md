@@ -101,6 +101,32 @@ Some rules worth knowing:
 - An app with an official name, such as Sana or a mobile bank, gets a note if it didn't come from a store.
 - Gemini can move the score by 12 points at most.
 
+### How the offline check works
+
+This part always runs, needs no key and sends nothing. The app being checked is never started. Eagles AV opens its APK file like a zip archive and reads what is inside.
+
+1. **Origin.** It asks Android which store installed the app, who signed it and whether it has an icon. No icon, a test signature or an unknown source each add suspicion.
+2. **Permissions.** It reads every permission the app asks for, including screen control and device admin, which don't show up in the usual list. Then it looks for combinations. Reading SMS is normal for an SMS app. Reading SMS with a hidden icon is not.
+3. **Addresses.** It searches the compiled code, resources and text files for web addresses, up to 3,000 per app. It flags fake Shaparak pages, Telegram bots, Discord webhooks, temporary servers and raw IP addresses.
+4. **Hidden code.** It measures how random the code looks. Normal code scores about 6 of 8, and encrypted code comes close to 8. It also recognizes known packers, apps packed inside the app, and code disguised as another file type.
+5. **Score.** Every finding has points, and they add up to the suspicion. The safety score is 100 minus that. Permissions count half for apps from a known store, and all permissions together are capped.
+
+An example, an app sent as a file in a chat:
+
+| Finding | Points |
+|---|---|
+| Can read your messages, and sees new ones as they arrive | 24 |
+| Reads messages, came from outside a store | 15 |
+| Sends data to a Telegram bot | 22 |
+| Can forward your messages, because it has both | 20 |
+| Not from a store | 4 |
+| **Suspicion** | **85** |
+| **Safety score** | **15 of 100, Risky** |
+
+The offline check has no list of known viruses. It judges what an app is able to do, so it can notice new malware that no list has yet, and it can miss malware that hides well. That is what VirusTotal adds.
+
+Links and SMS are checked offline too, with the signs listed under [What makes a link suspicious](#what-makes-a-link-suspicious).
+
 ### How the VirusTotal check works
 
 [VirusTotal](https://www.virustotal.com) runs a file past about 70 antivirus engines. Eagles AV asks it when you check a single app or an APK file, and only after you add a key. A scan of the whole phone stays offline.
