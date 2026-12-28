@@ -1,24 +1,38 @@
-import 'package:eagles/pages/HomePage.dart';
-import 'package:eagles/pages/home_binding.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-//Hossein Abdollahi
-void main() {
-  runApp(const MyApp());
+import 'app/palette.dart';
+import 'app/services.dart';
+import 'app/theme.dart';
+import 'pages/home_page.dart';
+import 'services/settings_service.dart';
+
+// Hossein Abdollahi
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  await registerServices();
+  runApp(const EaglesApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class EaglesApp extends StatelessWidget {
+  const EaglesApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'APK Av',
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.blue),
-      initialBinding: HomeBinding(),
-      home: const HomePage(),
+    final settings = Get.find<SettingsService>();
+    return Obx(
+      () => GetMaterialApp(
+        title: 'Eagles AV',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Palette.light, Brightness.light),
+        darkTheme: buildTheme(Palette.dark, Brightness.dark),
+        themeMode: settings.isDark.value ? ThemeMode.dark : ThemeMode.light,
+        defaultTransition: Transition.fadeIn,
+        transitionDuration: const Duration(milliseconds: 220),
+        home: const HomePage(),
+      ),
     );
   }
 }

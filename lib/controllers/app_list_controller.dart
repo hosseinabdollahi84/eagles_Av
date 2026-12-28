@@ -1,130 +1,52 @@
-import 'dart:io';
-import 'package:eagles/pages/analysispage.dart';
 import 'package:get/get.dart';
-import 'package:flutter/services.dart';
-import 'package:installed_apps/installed_apps.dart';
-import 'package:installed_apps/app_info.dart';
-import 'package:file_picker/file_picker.dart';
 
+import '../services/app_catalog.dart';
+
+/// The searchable list of installed apps.
 class AppListController extends GetxController {
-  static const platform = MethodChannel('shizuku_apk');
-
-  final allApps = <AppInfo>[].obs;
-  final groupedApps = <String, List<AppInfo>>{}.obs;
-
+  final _apps = <InstalledApp>[].obs;
+  final query = ''.obs;
+  final includeSystem = false.obs;
   final isLoading = true.obs;
-  final isProcessing = false.obs;
+
+  int get total => _apps.length;
+
+  /// Apps that match the search, grouped by first letter.
+  Map<String, List<InstalledApp>> get groups {
+    final search = query.value.trim().toLowerCase();
+    final result = <String, List<InstalledApp>>{};
+    for (final app in _apps) {
+      if (search.isEmpty ||
+          app.name.toLowerCase().contains(search) ||
+          app.packageName.toLowerCase().contains(search)) {
+        result.putIfAbsent(_groupOf(app.name), () => []).add(app);
+      }
+    }
+    return result;
+  }
 
   @override
   void onInit() {
     super.onInit();
-    fetchApps();
+    load();
   }
 
-  Future<void> fetchApps() async {
+  Future<void> load() async {
     isLoading.value = true;
-    try {
-      final apps = await InstalledApps.getInstalledApps(
-        excludeSystemApps: true,
-        withIcon: true,
-      ); // ✅ درست
-      apps.sort(
-        (a, b) => (a.name ?? "").toLowerCase().compareTo(
-          (b.name ?? "").toLowerCase(),
-        ),
-      );
-
-      allApps.assignAll(apps);
-      groupApps("");
-    } catch (e) {
-      print("Error fetching apps: $e");
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  void groupApps(String query) {
-    final filtered = allApps.where((app) {
-      return (app.name ?? "").toLowerCase().contains(query.toLowerCase()) ||
-          (app.packageName ?? "").toLowerCase().contains(query.toLowerCase());
-    }).toList();
-
-    final Map<String, List<AppInfo>> groups = {};
-
-    for (var app in filtered) {
-      String letter = (app.name ?? "#").trim();
-      if (letter.isNotEmpty) {
-        letter = letter[0].toUpperCase();
-      } else {
-        letter = "#";
-      }
-
-      if (!RegExp(r'[A-Z]').hasMatch(letter)) letter = "#";
-      groups.putIfAbsent(letter, () => []).add(app);
-    }
-
-    groupedApps.value = groups;
+    _apps.assignAll(
+      await Get.find<AppCatalog>().load(includeSystem: includeSystem.value),
+    );
     isLoading.value = false;
   }
 
-  Future<void> extractApk(AppInfo app) async {
-    if (isProcessing.value) return;
-    isProcessing.value = true;
-
-    try {
-      final path = await platform.invokeMethod<String>('extractApk', {
-        'packageName': app.packageName,
-      });
-
-      if (path != null && path.isNotEmpty) {
-        if (await File(path).exists()) {
-          Get.to(
-            () => Analysispage(
-              apkPath: path,
-              packageName: app.packageName,
-              appName: app.name,
-            ),
-          );
-        } else {
-          Get.snackbar("Error", "Extracted file not found.");
-        }
-      }
-    } catch (e) {
-      Get.snackbar("Error", "Failed to extract APK: $e");
-    } finally {
-      isProcessing.value = false;
-    }
+  void toggleSystem() {
+    includeSystem.toggle();
+    load();
   }
 
-  Future<void> pickExternalApk() async {
-    if (isProcessing.value) return;
-    isProcessing.value = true;
-
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['apk'],
-      );
-
-      if (result != null && result.files.single.path != null) {
-        final path = result.files.single.path!;
-
-        if (await File(path).exists()) {
-          Get.to(
-            () =>
-                Analysispage(apkPath: path, appName: result.files.single.name),
-          );
-        } else {
-          Get.snackbar(
-            "Error",
-            "Selected file does not exist or is not accessible.",
-          );
-        }
-      }
-    } catch (e) {
-      Get.snackbar("Error", "Failed to pick file: $e");
-    } finally {
-      isProcessing.value = false;
-    }
+  /// Letters of any alphabet get their own group. Digits and symbols share one.
+  static String _groupOf(String name) {
+    final first = String.fromCharCode(name.runes.first).toUpperCase();
+    return RegExp(r'\p{L}', unicode: true).hasMatch(first) ? first : '#';
   }
 }
