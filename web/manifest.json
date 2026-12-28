@@ -1,11 +1,11 @@
 {
-    "name": "eagles",
-    "short_name": "eagles",
+    "name": "Eagles AV",
+    "short_name": "Eagles AV",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#D0E2FA",
+    "theme_color": "#D0E2FA",
+    "description": "Eagles AV checks Android apps before you trust them.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

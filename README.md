@@ -1,104 +1,173 @@
-# 🦅 eagles AV
-## Advanced Hybrid Malware Analysis Suite
-
 <p align="center">
-  <img src="assets/s1.png" width="280" style="margin-right: 14px;"/>
-  <img src="assets/s2.png" width="280" style="margin-left: 14px;"/>
+  <img src="docs/hero.png" width="100%" alt="Eagles AV on three phones: checked messages, a phone scan and the problems of a risky app" />
 </p>
 
+<h1 align="center">Eagles AV</h1>
 
-eagles AV is a modern Android malware analysis framework that combines static inspection, cloud-based intelligence, and AI-driven threat synthesis to bridge traditional signature-based detection with behavioral analysis.  
-Future updates will focus on improving response quality, increasing detection accuracy, and enhancing partial offline analysis capabilities to ensure more reliable operation with reduced cloud dependency.
+<p align="center">
+  Finds dangerous apps, fake payment pages and scam messages on Android.<br />
+  Works offline. Opens nothing. Explains everything.
+</p>
 
----
+Fake court notices, fake benefit payments and fake Shaparak pages all work the same way: an SMS with a link, then a page that asks for your card or an app that reads your bank codes. Eagles AV checks each of those steps.
 
-## 📂 Project Structure
+## What it does
+
+| Tool | What you get |
+|---|---|
+| **Scan this phone** | Checks every installed app and lists the ones that need your attention |
+| **Links and messages** | Checks payment links and every SMS with a link, old and new |
+| **One app** | A full report on a single app |
+| **APK file** | Checks a file before you install it. You can also share the file to Eagles AV |
+| **App access** | Shows which apps can read your SMS, control the screen or use the microphone right now, and takes you to the switch |
+| **Phone checkup** | Looks at the screen lock, security updates, USB debugging and root |
+| **New apps** | Notices what you installed or updated since the last scan and checks only that |
+
+## Links and messages
+
+<p align="center">
+  <img src="docs/messages.png" width="250" alt="Checked messages: two dangerous, one to review, the rest fine" />
+  &nbsp;&nbsp;
+  <img src="docs/link.png" width="250" alt="Report of a fake Shaparak link with the real owner of the address" />
+</p>
+
+Turn it on once under **Links and messages**, and Eagles AV checks:
+
+- **the messages you already have**, up to the newest 1,000 with a link,
+- **each new message as it arrives**, even while the app is closed. You get a warning if the link looks dangerous, and silence if it looks fine,
+- **any link you paste or share** from Telegram, WhatsApp, a browser or another app.
+
+### Why checking a link can't infect the phone
+
+Eagles AV reads the address and never visits it. No page is loaded, no file is downloaded and no code from the link runs. The check happens on the phone, without internet, so the sender can't even see that you received the message.
+
+Two buttons go online, and only when you tap them:
+
+- **Show where it goes** asks a shortening service such as bit.ly for the full address, then stops. It never contacts the site behind it.
+- **Ask VirusTotal** looks up what antivirus engines already know about the link. This sends the address to VirusTotal, so skip it for links that carry something private.
+
+### What makes a link suspicious
+
+| Sign | Example |
+|---|---|
+| Imitates Shaparak | `shaparak.pay-sample.top` or `shapark.sample.com`. The real gateway always ends in `shaparak.ir` |
+| Borrows the name of a payment service | "zarinpal" or a misspelling of it, on another domain |
+| Poses as a court, benefit or bank service | `sana-eblagh.sample.xyz` instead of an `.ir` address |
+| Downloads an app | The link ends in `.apk` |
+| Hides the real address | `bank.ir@sample.net`, or `bank.ir.sample.net` |
+| Uses look-alike letters | A Cyrillic "а" in place of a Latin "a" |
+| Has no name or lives on a throwaway server | Raw IP addresses, free tunnels, very cheap domain endings |
+| Hides where it goes | Short links |
+| Comes with a bait | The text talks about a complaint, a prize or a blocked card, and came from a private mobile number |
+
+### About the SMS permission
+
+It is optional, and everything else works without it. Android asks to let the app "send and view" messages because it treats both as one group. Eagles AV only asks to read and receive, so it can't send any.
+
+If you installed the app from an APK on Android 15 or newer, Android may block this permission. Open **App info**, tap the three dots, choose **Allow restricted settings** and try again.
+
+## How an app scan works
+
+<p align="center">
+  <img src="docs/home.png" width="250" alt="Home screen: one risky app, and one dot for each checked app" />
+  &nbsp;&nbsp;
+  <img src="docs/report.png" width="250" alt="Report of a risky app: safety score 8 of 100 and what to do" />
+  &nbsp;&nbsp;
+  <img src="docs/problems.png" width="250" alt="The problems of that app, the worst first, each with its reason" />
+</p>
+
+| Step | What happens | Where |
+|---|---|---|
+| Package | Reads the version, the signer and the store it came from, and computes the SHA-256 | On the phone |
+| Permissions | Looks at each permission, and at combinations that banking trojans need | On the phone |
+| Links | Searches the code, resources and manifest for web addresses | On the phone |
+| Code | Looks for packers, encrypted code and apps hidden inside the app | On the phone |
+| VirusTotal | Looks up the file's hash and reads the engine and sandbox results | Online, optional |
+| Gemini | Reads the evidence and sums it up in plain words | Online, optional |
+
+The report starts with a safety score, then lists the problems from worst to least. Each one says what was found, where, and why it matters.
+
+| Score | Result |
+|---|---|
+| 71 to 100 | Looks OK |
+| 41 to 70 | To review |
+| 0 to 40 | Risky |
+
+Some rules worth knowing:
+
+- An app from outside a store that reads your SMS and carries a Telegram bot to send them to is risky, even if everything else looks clean.
+- A fake payment page is always risky, whatever the other checks say.
+- A long list of permissions alone can't make an app risky, because chat apps need many of them. Combinations that malware needs can.
+- An app with an official name, such as Sana or a mobile bank, gets a note if it didn't come from a store.
+- Gemini can move the score by 12 points at most.
+
+### How well it works
+
+| Checked | Looks OK | To review | Risky |
+|---|---|---|---|
+| 28 popular open-source apps, all installed from outside a store | 24 | 4 | 0 |
+| 40 ordinary messages with a link | 40 | 0 | 0 |
+| 17 made-up scam messages | 0 | 5 | 12 |
+
+The four apps to review are a remote control tool, a browser, a chat app and an SMS app. All of them ask for access that would be alarming in a simpler app. These samples are small and helped to tune the rules, so expect a mistake now and then.
+
+## Get started
+
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.35 or newer and a phone with Android 7 or newer.
 
 ```bash
-lib/
-├── controllers/
-│   ├── analysis_controller.dart
-│   ├── app_list_controller.dart
-│   ├── home_controller.dart
-│   └── result_controller.dart
-│
-├── data_models_services/
-│   ├── apk_extractor.dart
-│   ├── gemini_service.dart
-│   └── vt.dart
-│
-├── pages/
-│   ├── analysispage.dart
-│   ├── app_list_page.dart
-│   ├── home_binding.dart
-│   ├── HomePage.dart
-│   └── resultscreen.dart
-│
-├── utils/
-│   ├── sha256.dart
-│   ├── shaparak_guard.dart
-│   └── VTextract.dart
-│
-├── widgets/
-│   ├── ripple_effect.dart
-│   └── security_core_widget.dart
-│
-└── main.dart
+git clone https://github.com/hosseinabdollahi84/eagles_Av.git
+cd eagles_Av
+flutter pub get
+flutter run --release
 ```
-## 🧠 System Overview
 
-eagles AV analyzes Android applications using a hybrid security pipeline that integrates static analysis, cloud-based behavioral intelligence, and AI-powered verdict synthesis.
-Planned improvements include refined heuristic scoring, faster response times, higher detection precision, and stronger offline static analysis for environments with limited connectivity.
+The app starts in dark mode. You can switch to light under **Settings**.
 
+The online checks are off until you add a key there:
 
-## 🚀 Analysis Workflow
+- VirusTotal: create a free account and copy the key from your profile on [virustotal.com](https://www.virustotal.com).
+- Gemini: create a key in [Google AI Studio](https://aistudio.google.com).
 
-**Deconstruction**  
-Extracts `AndroidManifest.xml` and DEX headers from the APK.
+The free VirusTotal key allows 4 requests a minute and is for personal use only.
 
-**Integrity Check**  
-Generates a unique SHA-256 fingerprint and checks global malware databases.
+## Privacy
 
-**Static Audit**  
-- Shaparak phishing and payment-gateway detection  
-- DEX entropy analysis for packed or obfuscated code  
+- There are no accounts, ads or trackers, and no server of our own.
+- Your messages never leave the phone, and the app keeps no copy of them.
+- API keys are stored encrypted on the phone and are left out of backups.
+- VirusTotal gets the file's hash. The file itself is only sent if you turn on **Upload unknown apps**.
+- Gemini gets the app's name, permissions, hosts and findings, never the file or your messages.
+- Eagles AV lists itself under **App access**, like any other app.
 
-**Behavioral Query**  
-Submits encrypted samples to VirusTotal sandbox environments.
+## Project layout
 
-**AI Synthesis**  
-Gemini AI correlates all findings into a final **Threat Score** and technical summary.
+```
+lib/
+├── analysis/      Rules for links, permissions, code and the risk score
+├── app/           Colors, theme, texts and navigation
+├── controllers/   State of each screen
+├── models/        Reports and findings
+├── pages/         Screens
+├── services/      Native bridge, SMS, VirusTotal, Gemini, history and settings
+└── widgets/       Shared interface parts
+android/           Native scanner and SMS receiver in Kotlin
+docs/              Screenshots, made with sample data
+test/              Tests for rules, services and screens
+```
 
----
+Run the checks with:
 
-## 🛠️ Tech Stack & Dependencies
+```bash
+flutter analyze
+flutter test
+cd android && ./gradlew :app:testDebugUnitTest
+```
 
-| Library | Version | Purpose |
-|------|--------|--------|
-| get | ^4.7.3 | Reactive State Management & Navigation |
-| google_generative_ai | ^0.4.7 | Gemini 1.5 Flash AI Engine |
-| dio | ^5.9.0 | Async API Communication |
-| file_picker | ^10.3.8 | Secure APK File Access |
-| installed_apps | ^2.0.1 | Installed App Enumeration |
-| shared_preferences | ^2.5.4 | Encrypted Persistent Storage |
-| crypto | ^3.0.7 | SHA-256 Integrity Verification |
+## Good to know
 
----
+Apps are checked when you ask for it, and new SMS as they arrive if you turned that on. No scanner catches everything. A good score means that nothing was found, not that nothing is there.
 
-## 🖥️ Interface Preview
+Use it on apps you are allowed to analyze. It is made for education and personal security research.
 
-**Dashboard Overview**  
-Reactor-core-inspired UI showing real-time device security posture.
-
-**Real-Time Terminal Analysis**  
-Live console-style logging of APK extraction, hashing, and cloud intelligence queries.
-
-**AI Verdict Generation**  
-Final threat assessment and technical summary generated by Gemini AI.
-
----
-
-## ⚠️ Legal Disclaimer
-
-This software is intended strictly for educational and authorized security research.  
-Analyzing third-party applications must comply with applicable laws and permissions.
+The interface uses [Gabarito](https://github.com/naipefoundry/gabarito), [Figtree](https://github.com/erikdkennedy/figtree) and [Vazirmatn](https://github.com/rastikerdar/vazirmatn), all under the SIL Open Font License.
